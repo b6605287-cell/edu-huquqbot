@@ -211,6 +211,9 @@ def parse_questions(body: str):
     """
     items, errors = [], []
     blocks = [b for b in re.split(r"\n\s*\n", body.strip()) if b.strip()]
+    # Telegram apostrof belgilarini "’" ga almashtirishi mumkin, shuni oddiy "'" ga keltiramiz
+    body = body.replace("\u2019", "'").replace("\u2018", "'").replace("\u02bc", "'")
+    blocks = [b for b in re.split(r"\n\s*\n", body.strip()) if b.strip()]
     for n, block in enumerate(blocks, 1):
         item = {"text": None, "answer": None, "explanation": "", "A": None, "B": None, "C": None, "D": None}
         for line in block.splitlines():
