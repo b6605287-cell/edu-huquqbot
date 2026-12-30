@@ -173,18 +173,26 @@ async def my_results(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # ---------- Admin buyruqlari ----------
 
+
+def split_command(text: str, command: str):
+    """Buyruq va argumentni ajratadi. Argument buyruq bilan bir qatorda ham, keyingi qatorda ham bo'lishi mumkin."""
+    lines = text.strip().split("\n")
+    first = lines[0].replace(command, "", 1).strip()
+    rest_lines = lines[1:]
+    if not first and rest_lines:
+        first = rest_lines.pop(0).strip()
+    return first, "\n".join(rest_lines).strip()
+
 async def add_topic(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_user.id):
         return
-    text = update.message.text
-    head, _, material = text.partition("\n")
-    name = head.replace("/addtopic", "", 1).strip()
+    name, material = split_command(update.message.text, "/addtopic")
     if not name:
         await update.message.reply_text(
             "Format:\n/addtopic Mavzu nomi\nMaterial matni (keyingi qatorlarda)"
         )
         return
-    db.upsert_topic(name, material.strip())
+    db.upsert_topic(name, material)
     await update.message.reply_text(f"✅ Mavzu saqlandi: {name}")
 
 
@@ -232,9 +240,7 @@ def parse_questions(body: str):
 async def add_questions(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_user.id):
         return
-    text = update.message.text
-    head, _, body = text.partition("\n")
-    topic_name = head.replace("/addquestions", "", 1).strip()
+    topic_name, body = split_command(update.message.text, "/addquestions")
     topic = db.get_topic_by_name(topic_name)
     if not topic:
         await update.message.reply_text(
