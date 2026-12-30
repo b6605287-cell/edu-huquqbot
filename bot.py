@@ -227,6 +227,9 @@ def parse_questions(body: str):
                 m = BLOCK_RE.match(line)
                 if m:
                     item[m.group(1)] = m.group(2).strip()
+                elif item["text"] is None:
+                    # "Savol:" belgisiz birinchi qator ham savol matni hisoblanadi
+                    item["text"] = line
         missing = [k for k in ("text", "answer", "A", "B", "C", "D") if not item[k]]
         if item["answer"] not in LETTERS:
             missing.append("to'g'ri Javob (A/B/C/D)")
