@@ -219,8 +219,8 @@ def parse_questions(body: str):
                 continue
             if line.lower().startswith("savol:"):
                 item["text"] = line[6:].strip()
-            elif line.lower().startswith("javob:"):
-                item["answer"] = line[6:].strip().upper()
+            elif line.lower().startswith(("javob:", "to'g'ri:", "togri:")):
+                item["answer"] = line.split(":", 1)[1].strip().upper()
             elif line.lower().startswith("izoh:"):
                 item["explanation"] = line[5:].strip()
             else:
@@ -240,7 +240,8 @@ def parse_questions(body: str):
 async def add_questions(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_user.id):
         return
-    topic_name, body = split_command(update.message.text, "/addquestions")
+    cmd = "/addquestions" if update.message.text.startswith("/addquestions") else "/addquestion"
+    topic_name, body = split_command(update.message.text, cmd)
     topic = db.get_topic_by_name(topic_name)
     if not topic:
         await update.message.reply_text(
@@ -299,6 +300,7 @@ def main():
     app.add_handler(CommandHandler("cancel", cancel))
     app.add_handler(CommandHandler("addtopic", add_topic))
     app.add_handler(CommandHandler("addquestions", add_questions))
+    app.add_handler(CommandHandler("addquestion", add_questions))
     app.add_handler(CommandHandler("admin", help_admin))
     app.add_handler(CallbackQueryHandler(on_topic, pattern=r"^t:\d+$"))
     app.add_handler(CallbackQueryHandler(on_material, pattern=r"^m:\d+$"))
