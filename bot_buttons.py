@@ -156,7 +156,9 @@ async def is_admin(uid):
     return uid in SUPER_ADMINS or bool(await q("SELECT 1 FROM admins WHERE tg_id=?", (uid,), one=True))
 
 async def subjects():
-    return [s.strip() for s in (await get_setting("subjects", DEFAULT_SUBJECTS)).split(",") if s.strip()]
+    raw = await get_setting("subjects", DEFAULT_SUBJECTS) or ""
+    raw = raw.replace("\\n", ",").replace("\n", ",").replace('"', "")  # buzilgan yozuvlar uchun
+    return [s.strip() for s in raw.split(",") if s.strip()]
 
 def som(n): return f"{int(n):,}".replace(",", " ") + " so'm"
 
