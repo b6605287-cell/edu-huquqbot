@@ -2,7 +2,6 @@ import asyncio, json, logging, os, re, time
 from urllib.parse import quote
 
 import pgshim as aiosqlite
-import edu
 from aiogram import BaseMiddleware, Bot, Dispatcher, F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import BaseFilter, CommandStart
@@ -35,7 +34,7 @@ DB = "bot.db"
 KINDS = {"dtm": "DTM", "ms": "Milliy sertifikat"}
 REF_NEED = 5   # nechta do'st = 1 ta bonus mock
 # mockdagi savollar soni: fayl-testda javob kalitidagi raqamlar soni, aks holda botdagi savollar
-NSQL = ("CASE WHEN m.akey IS NOT NULL AND m.akey<>'' THEN (SELECT COUNT(*) FROM json_each(m.akey)) "
+NSQL = ("CASE WHEN m.akey IS NOT NULL AND m.akey<>'' THEN (SELECT json_array_length(m.akey::json)) "
         "ELSE (SELECT COUNT(*) FROM questions WHERE mock_id=m.id) END")
 DEFAULT_PLANS = [
     {"title": "1 hafta", "days": 7, "price": 19000},
@@ -305,13 +304,12 @@ async def send_long(target, text, limit=3800):
 def kb(rows): return ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text=t) for t in r] for r in rows], resize_keyboard=True)
 def main_kb(adm):
     rows = [["📝 Test yechish", "🏆 Reyting"], ["📅 Kunlik savol", "❌ Xatolarim"], ["📊 Natijalarim", "💎 Premium"],
-            ["🎟 Promokod", "📖 Qo'llanmalar"], ["📚 Mavzular", "👥 Do'stlarni qo'shish"], ["👤 Profil", "❓ Yordam"] + (["⚙️ Admin panel"] if adm else [])]
+            ["🎟 Promokod", "📖 Qo'llanmalar"], ["👥 Do'stlarni qo'shish"], ["👤 Profil", "❓ Yordam"] + (["⚙️ Admin panel"] if adm else [])]
     return kb(rows)
 MENU = {"📝 Test yechish", "🏆 Reyting", "📊 Natijalarim", "💎 Premium", "👤 Profil", "⚙️ Admin panel",
         "📈 Statistika", "👥 Foydalanuvchilar", "📚 Mocklar", "📣 Xabar yuborish", "🔧 Sozlamalar", "⬅️ Asosiy menyu",
         "👥 Do'stlarni qo'shish", "📢 Majburiy kanal", "📖 Qo'llanmalar", "📖 Qo'llanma boshqaruvi", "📅 Kunlik savol", "❌ Xatolarim", "📉 Savol statistikasi", "🎟 Promokod", "📣 Rassilka", "📥 Excel eksport", "❓ Yordam"}
-ADMIN_KB = kb([["📈 Statistika", "👥 Foydalanuvchilar"], ["📚 Mocklar", "📖 Qo'llanma boshqaruvi"], ["✏️ Mavzu qo'shish", "❓ Savol qo'shish"],
-               ["📢 Majburiy kanal", "📣 Rassilka"], ["📉 Savol statistikasi"], ["📥 Excel eksport"], ["🔧 Sozlamalar", "⬅️ Asosiy menyu"]])
+ADMIN_KB = kb([["📈 Statistika", "👥 Foydalanuvchilar"], ["📚 Mocklar", "📖 Qo'llanma boshqaruvi"],                ["📢 Majburiy kanal", "📣 Rassilka"], ["📉 Savol statistikasi"], ["📥 Excel eksport"], ["🔧 Sozlamalar", "⬅️ Asosiy menyu"]])
 
 async def show_main(m: Message, text="Asosiy menyu 👇"):
     await m.answer(text, reply_markup=main_kb(await is_admin(m.chat.id)))
@@ -1791,7 +1789,6 @@ extras2.setup(router, globals())
 extras3.setup(router, globals())
 extras4.setup(router, globals())
 extras5.setup(router, globals())
-edu.setup(router, globals())
 
 @router.message()
 async def fallback(m: Message):
@@ -1807,7 +1804,6 @@ async def main():
     await extras2.init()
     await extras3.init()
     await extras5.init()
-    await edu.init()
     await bot.delete_webhook(drop_pending_updates=True)
     await bot.set_chat_menu_button(menu_button=MenuButtonDefault())
     bg = asyncio.create_task(watcher())   # vaqti tugagan mocklarni yakunlaydi
